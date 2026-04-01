@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit Scout</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --positive: #22c55e;
+            --neutral: #eab308;
+            --negative: #ef4444;
+            --question: #3b82f6;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 35px 25px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(99, 102, 241, 0.3);
+        }
+
+        .app-title {
+            font-size: 2.2em;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .app-subtitle {
+            opacity: 0.9;
+            font-size: 1em;
+        }
+
+        .source-tags {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .source-tag {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.75em;
+        }
+
+        .search-section {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .search-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .brand-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .brand-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-dark);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+
+        .source-toggles {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .source-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+
+        .source-toggle.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .source-toggle input {
+            display: none;
+        }
+
+        /* FIXED STATS GRID - Equal height cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 20px 15px;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            text-align: center;
+            min-height: 90px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+
+        .controls {
+            background: var(--card);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95em;
+            margin-bottom: 12px;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .filter-label {
+            font-size: 0.7em;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 5px 12px;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .review-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .review-item {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .review-item:hover {
+            transform: translateX(3px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+        }
+
+        .review-item.positive { border-left-color: var(--positive); }
+        .review-item.neutral { border-left-color: var(--neutral); }
+        .review-item.negative { border-left-color: var(--negative); }
+        .review-item.question { border-left-color: var(--question); }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .review-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.7em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-source {
+            background: var(--bg);
+            color: var(--text-secondary);
+        }
+
+        .badge-type {
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .badge-sentiment {
+            color: white;
+        }
+
+        .badge-sentiment.positive { background: var(--positive); }
+        .badge-sentiment.neutral { background: var(--neutral); }
+        .badge-sentiment.negative { background: var(--negative); }
+        .badge-sentiment.question { background: var(--question); }
+
+        .review-rating {
+            color: #fbbf24;
+            font-size: 1em;
+        }
+
+        .review-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text);
+            line-height: 1.3;
+        }
+
+        .review-content {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .review-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .loading, .empty-state, .error-state {
+            text-align: center;
+            padding: 50px 20px;
+            background: var(--card);
+            border-radius: 12px;
+        }
+
+        .load-more-wrap {
+            margin-top: 14px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-box {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--card);
+            border-radius: 12px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 25px;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1 class="app-title">🔍 Reddit Scout</h1>
+            <p class="app-subtitle">Search Reddit for brand questions, complaints, and mentions in one feed</p>
+            <div class="source-tags">
+                <span class="source-tag">✅ Reddit (No API key)</span>
+            </div>
+        </header>
+
+        <div class="search-section">
+            <div class="search-row">
+                <input type="text" class="brand-input" id="brandInput" placeholder="Enter brand name (e.g., Nike, Apple, Starbucks)...">
+                <button class="btn btn-primary" id="searchBtn" onclick="loadReviews()">🔎 Search</button>
+                <button class="btn btn-secondary" onclick="exportData()">📥 Export</button>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+                <label style="font-size: 0.85em; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">Data Sources:</label>
+                <div class="source-toggles">
+                    <label class="source-toggle active" onclick="toggleSource(this, 'reddit')">
+                        <input type="checkbox" id="sourceReddit" checked> 📱 Reddit
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid" id="statsSection">
+            <div class="stat-card">
+                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-label">Total Items</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statQuestions">0</div>
+                <div class="stat-label">Questions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statComplaints">0</div>
+                <div class="stat-label">Complaints</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statPraise">0</div>
+                <div class="stat-label">Praise</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statRating">-</div>
+                <div class="stat-label">Avg Rating</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" class="search-box" id="searchBox" placeholder="Filter reviews..." oninput="applyFilters()">
+            <div class="filter-section">
+                <div class="filter-group">
+                    <span class="filter-label">Type</span>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all" data-group="type" onclick="setFilter('type', 'all')">All</button>
+                        <button class="filter-btn" data-filter="question" data-group="type" onclick="setFilter('type', 'question')">Questions</button>
+                        <button class="filter-btn" data-filter="complaint" data-group="type" onclick="setFilter('type', 'complaint')">Complaints</button>
+                        <button class="filter-btn" data-filter="praise" data-group="type" onclick="setFilter('type', 'praise')">Praise</button>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">Source</span>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all" data-group="source" onclick="setFilter('source', 'all')">All</button>
+                        <button class="filter-btn" data-filter="reddit" data-group="source" onclick="setFilter('source', 'reddit')">Reddit</button>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">Sentiment</span>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all" data-group="sentiment" onclick="setFilter('sentiment', 'all')">All</button>
+                        <button class="filter-btn" data-filter="positive" data-group="sentiment" onclick="setFilter('sentiment', 'positive')">Positive</button>
+                        <button class="filter-btn" data-filter="negative" data-group="sentiment" onclick="setFilter('sentiment', 'negative')">Negative</button>
+                        <button class="filter-btn" data-filter="question" data-group="sentiment" onclick="setFilter('sentiment', 'question')">Questions</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="review-list" id="reviewList">
+            <div class="empty-state">
+                <div style="font-size: 3em; margin-bottom: 15px;">📭</div>
+                <div style="font-weight: 600; margin-bottom: 8px;">Ready to search</div>
+                <p style="color: var(--text-secondary);">Enter a brand name and click Search to aggregate reviews</p>
+            </div>
+        </div>
+        <div class="load-more-wrap hidden" id="loadMoreWrap">
+            <button class="btn btn-secondary" id="loadMoreBtn" onclick="loadMoreResults()">Load more</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIG - Working CORS Proxies (2025)
+        // ==========================================
+
+        const CONFIG = {
+            PUSHSHIFT_API: 'https://api.pullpush.io/reddit/submission/search'
+        };
+
+        let allReviews = [];
+        let activeSources = { reddit: true };
+        let currentFilters = { type: 'all', source: 'all', sentiment: 'all' };
+        let currentBrand = '';
+        let redditBeforeCursor = null;
+        let hasMoreResults = false;
+        let isLoadingMore = false;
+        const seenReviewIds = new Set();
+        const PAGE_SIZE = 25;
+
+        // ==========================================
+        // TEXT ANALYSIS
+        // ==========================================
+
+        function analyzeText(text) {
+            if (!text) return { type: 'comment', sentiment: 'neutral' };
+            const lower = text.toLowerCase();
+
+            // Question detection
+            const isQuestion = /\?/.test(text) || 
+                /^(is|are|does|do|can|will|would|should|how|what|where|when|why|who|which)/i.test(lower) ||
+                /(wondering|curious|question|ask|help|advice|worth it|worth buying|any good|recommend)/i.test(lower);
+
+            // Complaint detection
+            const complaintWords = ['scam', 'fraud', 'terrible', 'awful', 'horrible', 'worst', 'bad', 'cheap', 'flimsy', 'broke', 'broken', 'refund', 'return', 'complaint', 'issue', 'problem', 'disappointed', 'waste', 'never again', 'avoid', 'stay away', 'do not buy', "don't buy", 'poor quality', 'falling apart'];
+            const complaintScore = complaintWords.filter(w => lower.includes(w)).length;
+
+            // Praise detection
+            const praiseWords = ['love', 'amazing', 'great', 'excellent', 'perfect', 'awesome', 'fantastic', 'wonderful', 'best', 'recommend', 'highly', 'quality', 'comfortable', 'happy', 'satisfied', 'good', 'nice', 'beautiful', 'stylish', 'worth', 'value', 'impressed', 'surprised'];
+            const praiseScore = praiseWords.filter(w => lower.includes(w)).length;
+
+            // Negative sentiment
+            const negativeWords = ['never', 'not', 'no', "don't", "doesn't", "didn't", "won't", "can't", "couldn't", "shouldn't", 'bad', 'terrible', 'awful', 'worst', 'hate', 'disappointing', 'poor', 'disappointed'];
+            const negativeScore = negativeWords.filter(w => lower.includes(w)).length;
+
+            let type = 'comment';
+            if (isQuestion) type = 'question';
+            else if (complaintScore >= 2 || (complaintScore >= 1 && negativeScore >= 2)) type = 'complaint';
+            else if (praiseScore >= 2) type = 'praise';
+
+            let sentiment = 'neutral';
+            if (type === 'question') sentiment = 'question';
+            else if (complaintScore > 0 || negativeScore > 2) sentiment = 'negative';
+            else if (praiseScore > 1) sentiment = 'positive';
+
+            return { type, sentiment };
+        }
+
+        // ==========================================
+        // UI FUNCTIONS
+        // ==========================================
+
+        function toggleSource(element, source) {
+            const checkbox = element.querySelector('input');
+            checkbox.checked = !checkbox.checked;
+            element.classList.toggle('active', checkbox.checked);
+            activeSources[source] = checkbox.checked;
+        }
+
+        // ==========================================
+        // API FETCHERS
+        // ==========================================
+
+        function clipText(text, max = 420) {
+            if (!text) return '';
+            return text.length > max ? `${text.slice(0, max - 3).trim()}...` : text;
+        }
+
+        function mapRedditPosts(posts) {
+            return posts.map(post => {
+                const text = post.title + ' ' + (post.selftext || '');
+                const analysis = analyzeText(text);
+                return {
+                    id: `reddit_${post.id}`,
+                    source: 'reddit',
+                    title: post.title,
+                    content: post.selftext || post.title,
+                    author: post.author,
+                    date: new Date(post.created_utc * 1000).toISOString(),
+                    created_utc: post.created_utc,
+                    url: `https://reddit.com${post.permalink}`,
+                    score: post.score,
+                    num_comments: post.num_comments,
+                    type: analysis.type,
+                    sentiment: analysis.sentiment,
+                    subreddit: post.subreddit,
+                    rating: null
+                };
+            });
+        }
+
+        function mergeUniqueReviews(reviews) {
+            const unique = [];
+            for (const review of reviews) {
+                if (seenReviewIds.has(review.id)) continue;
+                seenReviewIds.add(review.id);
+                unique.push(review);
+            }
+            return unique;
+        }
+
+        function updateRedditCursor(posts) {
+            if (!posts.length) {
+                hasMoreResults = false;
+                return;
+            }
+
+            const oldest = posts.reduce((min, post) => Math.min(min, post.created_utc), posts[0].created_utc);
+            redditBeforeCursor = oldest - 1;
+            hasMoreResults = posts.length === PAGE_SIZE;
+        }
+
+        function renderLoadMore() {
+            const wrap = document.getElementById('loadMoreWrap');
+            const btn = document.getElementById('loadMoreBtn');
+
+            if (allReviews.length === 0 || !hasMoreResults) {
+                wrap.classList.add('hidden');
+                btn.disabled = false;
+                btn.textContent = 'Load more';
+                return;
+            }
+
+            wrap.classList.remove('hidden');
+            btn.disabled = isLoadingMore;
+            btn.textContent = isLoadingMore ? 'Loading older posts...' : 'Load more';
+        }
+
+        async function fetchRedditPage(brand, before = null) {
+            try {
+                const params = new URLSearchParams({ q: brand, size: String(PAGE_SIZE), sort: 'desc', sort_type: 'created_utc' });
+                if (before != null) {
+                    params.set('before', String(before));
+                }
+                const response = await fetch(`${CONFIG.PUSHSHIFT_API}?${params}`);
+                if (!response.ok) throw new Error('Reddit API failed');
+
+                const data = await response.json();
+                const posts = Array.isArray(data.data) ? data.data : [];
+                updateRedditCursor(posts);
+                return mergeUniqueReviews(mapRedditPosts(posts));
+            } catch (error) {
+                console.error('Reddit error:', error);
+                hasMoreResults = false;
+                return [];
+            }
+        }
+
+        // ==========================================
+        // MAIN CONTROLLER
+        // ==========================================
+
+        async function loadReviews() {
+            const brand = document.getElementById('brandInput').value.trim();
+            if (!brand) {
+                alert('Please enter a brand name');
+                return;
+            }
+
+            currentBrand = brand;
+            redditBeforeCursor = null;
+            hasMoreResults = false;
+            isLoadingMore = false;
+            allReviews = [];
+            seenReviewIds.clear();
+
+            const btn = document.getElementById('searchBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Searching...';
+
+            document.getElementById('reviewList').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Searching "${brand}"...</p>
+                    <p style="font-size: 0.85em; color: var(--text-secondary);">This may take 10-20 seconds</p>
+                </div>
+            `;
+
+            const promises = [];
+            if (activeSources.reddit) promises.push(fetchRedditPage(brand));
+
+            try {
+                const results = await Promise.all(promises);
+                allReviews = results.flat();
+                allReviews.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                updateStats();
+                renderReviews();
+                renderLoadMore();
+
+                if (allReviews.length === 0) {
+                    showNoResults(brand);
+                }
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔎 Search';
+            }
+        }
+
+        async function loadMoreResults() {
+            if (!currentBrand || isLoadingMore || !hasMoreResults) return;
+
+            isLoadingMore = true;
+            renderLoadMore();
+
+            try {
+                const nextReviews = await fetchRedditPage(currentBrand, redditBeforeCursor);
+                allReviews = allReviews.concat(nextReviews);
+                allReviews.sort((a, b) => new Date(b.date) - new Date(a.date));
+                updateStats();
+                renderReviews();
+            } finally {
+                isLoadingMore = false;
+                renderLoadMore();
+            }
+        }
+
+        function showNoResults(brand) {
+            document.getElementById('reviewList').innerHTML = `
+                <div class="error-state">
+                    <div class="error-box">
+                        <strong>⚠️ No reviews found for "${brand}"</strong><br><br>
+                        Try:<br>
+                        • Check spelling<br>
+                        • Try the brand name without .com<br>
+                        • Try the brand name with spaces removed or added<br>
+                        • Use a broader brand phrase if it has multiple words
+                    </div>
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            document.getElementById('reviewList').innerHTML = `
+                <div class="error-state">
+                    <div class="error-box">
+                        <strong>Error:</strong> ${message}<br>
+                        <small>Try again in a moment. APIs may be rate-limited.</small>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateStats() {
+            const stats = {
+                total: allReviews.length,
+                questions: allReviews.filter(r => r.type === 'question').length,
+                complaints: allReviews.filter(r => r.type === 'complaint').length,
+                praise: allReviews.filter(r => r.type === 'praise').length,
+                ratings: allReviews.filter(r => r.rating).map(r => r.rating)
+            };
+
+            document.getElementById('statTotal').textContent = stats.total;
+            document.getElementById('statQuestions').textContent = stats.questions;
+            document.getElementById('statComplaints').textContent = stats.complaints;
+            document.getElementById('statPraise').textContent = stats.praise;
+
+            const avgRating = stats.ratings.length > 0 
+                ? (stats.ratings.reduce((a, b) => a + b, 0) / stats.ratings.length).toFixed(1)
+                : '-';
+            document.getElementById('statRating').textContent = avgRating;
+        }
+
+        function renderReviews() {
+            const container = document.getElementById('reviewList');
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+
+            const filtered = allReviews.filter(review => {
+                if (currentFilters.type !== 'all' && review.type !== currentFilters.type) return false;
+                if (currentFilters.source !== 'all' && review.source !== currentFilters.source) return false;
+                if (currentFilters.sentiment !== 'all' && review.sentiment !== currentFilters.sentiment) return false;
+                if (searchTerm && !(`${review.title} ${review.content}`).toLowerCase().includes(searchTerm)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 2.5em; margin-bottom: 10px;">🎯</div>
+                        <div style="font-weight: 600;">No matches</div>
+                        <p style="color: var(--text-secondary);">Try adjusting your filters</p>
+                    </div>
+                `;
+                renderLoadMore();
+                return;
+            }
+
+            container.innerHTML = filtered.map(review => `
+                <div class="review-item ${review.sentiment}" onclick="openModal('${review.id}')">
+                    <div class="review-header">
+                        <div class="review-badges">
+                            <span class="badge badge-source">${review.source}</span>
+                            <span class="badge badge-type">${review.type}</span>
+                            <span class="badge badge-sentiment ${review.sentiment}">${review.sentiment}</span>
+                        </div>
+                        ${review.rating ? `<span class="review-rating">${'★'.repeat(review.rating)}${'☆'.repeat(5-review.rating)}</span>` : ''}
+                    </div>
+                    ${review.title ? `<div class="review-title">${escapeHtml(review.title)}</div>` : ''}
+                    <div class="review-content">${escapeHtml(review.content.substring(0, 180))}${review.content.length > 180 ? '...' : ''}</div>
+                    <div class="review-footer">
+                        <span>${escapeHtml(review.author)} • ${formatDate(review.date)}</span>
+                        <span>${review.score ? `⬆️ ${review.score}` : ''} ${review.num_comments ? `💬 ${review.num_comments}` : ''}</span>
+                    </div>
+                </div>
+            `).join('');
+            renderLoadMore();
+        }
+
+        function setFilter(group, value) {
+            currentFilters[group] = value;
+            document.querySelectorAll(`.filter-btn[data-group="${group}"]`).forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === value);
+            });
+            renderReviews();
+        }
+
+        function applyFilters() {
+            renderReviews();
+        }
+
+        function openModal(reviewId) {
+            const review = allReviews.find(r => r.id === reviewId);
+            if (!review) return;
+
+            document.getElementById('modalContent').innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                        <span class="badge badge-source">${review.source}</span>
+                        <span class="badge badge-type">${review.type}</span>
+                        <span class="badge badge-sentiment ${review.sentiment}">${review.sentiment}</span>
+                    </div>
+                    ${review.title ? `<h2 style="font-size: 1.3em; margin-bottom: 12px;">${escapeHtml(review.title)}</h2>` : ''}
+                    <p style="line-height: 1.7; color: var(--text); margin-bottom: 20px;">${escapeHtml(review.content)}</p>
+                    <div style="background: var(--bg); padding: 15px; border-radius: 8px; font-size: 0.9em; color: var(--text-secondary);">
+                        <div><strong>Author:</strong> ${escapeHtml(review.author)}</div>
+                        <div><strong>Date:</strong> ${formatDate(review.date)}</div>
+                        ${review.rating ? `<div><strong>Rating:</strong> ${review.rating}/5</div>` : ''}
+                        ${review.verified !== undefined ? `<div><strong>Verified:</strong> ${review.verified ? 'Yes' : 'No'}</div>` : ''}
+                        ${review.subreddit ? `<div><strong>Subreddit:</strong> r/${review.subreddit}</div>` : ''}
+                    </div>
+                    ${review.url ? `<a href="${review.url}" target="_blank" style="display: inline-block; margin-top: 15px; color: var(--primary); text-decoration: none; font-weight: 600;">View Original →</a>` : ''}
+                </div>
+            `;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal(event) {
+            if (!event || event.target.id === 'modal') {
+                document.getElementById('modal').classList.remove('active');
+            }
+        }
+
+        function exportData() {
+            if (allReviews.length === 0) {
+                alert('No data to export');
+                return;
+            }
+            const dataStr = JSON.stringify(allReviews, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `reviews-${document.getElementById('brandInput').value}-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diff = (now - date) / 1000;
+
+            if (diff < 60) return 'just now';
+            if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+            if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Enter' && document.activeElement.id === 'brandInput') loadReviews();
+        });
+
+        document.getElementById('brandInput').focus();
+    </script>
+</body>
+</html>
